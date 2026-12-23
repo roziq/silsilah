@@ -1,5 +1,5 @@
 // Menyimpan kerangka halaman saja. Data keluarga (/api) tidak pernah disimpan.
-const CACHE = 'silsilah-v1.1';
+const CACHE = 'silsilah-v1.2';
 const BERKAS = ['/', '/manifest.webmanifest', '/ikon-192.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(BERKAS)));
