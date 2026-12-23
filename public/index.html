@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Silsilah Keluarga Eyang Suramedja</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&family=Young+Serif&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef0f4;--card:#fff;--ink:#1d2742;--soft:#5d6580;--sogan:#8a4b22;--line:#c9a27e}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#141a2b;--card:#1f2740;--ink:#eceef6;--soft:#a9b0c8;--sogan:#e0a371;--line:#8c6645}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+header,main{max-width:640px;margin:auto;padding:16px}
+h1{font:28px/1.2 'Young Serif',serif;margin:8px 0 12px}
+input,select,textarea,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px}
+input,select,textarea{width:100%}
+button{cursor:pointer;font-weight:600}
+.utama{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+ul{list-style:none;margin:0;padding:0}
+ul ul{margin-left:14px;padding-left:14px;border-left:3px solid var(--line)}
+li{margin-top:10px;position:relative}
+ul ul>li::before{content:"";position:absolute;left:-14px;top:30px;width:14px;border-top:3px solid var(--line)}
+.orang{display:flex;gap:8px;align-items:stretch}
+.info{flex:1;text-align:left;font-weight:400;overflow-wrap:anywhere}
+.info b{font-family:'Young Serif',serif;font-weight:400}
+.info small{display:block;color:var(--soft)}
+.info em{font-style:normal;color:var(--sogan)}
+.lipat{width:44px;padding:0}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:8px;justify-content:center;background:var(--card);padding:10px 10px calc(10px + env(safe-area-inset-bottom))}
+dialog{width:min(94vw,440px);border:0;border-radius:14px;background:var(--bg);color:var(--ink);padding:18px}
+label{display:block;margin-bottom:10px;font-size:14px}
+.aksi{display:flex;gap:8px;flex-wrap:wrap}
+li.grup{color:var(--sogan);font-weight:600;font-size:14px;margin-top:14px}
+ul ul>li.grup::before{display:none}
+.baris{display:flex;gap:8px;margin-bottom:8px}
+.foto{width:56px;height:56px;border-radius:50%;object-fit:cover;float:left;margin-right:10px}
+#pratinjau{width:96px;height:96px;border-radius:50%;object-fit:cover;display:block;margin-bottom:8px}
+#pratinjau[hidden]{display:none}
+.admin-saja{display:none}
+body.admin .admin-saja{display:inline-block}
+nav{flex-wrap:wrap}
+#profil img{width:140px;height:140px;border-radius:50%;object-fit:cover}
+#profil h2{font:24px 'Young Serif',serif;margin:8px 0}
+#profil dt{color:var(--soft);font-size:14px}
+#profil dd{margin:0 0 8px;white-space:pre-line;overflow-wrap:anywhere}
+#pesan{color:var(--sogan);min-height:24px;margin:6px 0 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>Silsilah Keluarga Eyang Suramedja</h1>
+  <input id="cari" type="search" placeholder="Cari nama" aria-label="Cari nama">
+  <p id="pesan" role="status"></p>
+</header>
+<main><ul id="pohon"></ul></main>
+<nav>
+  <button class="utama admin-saja" id="tambah">Tambah leluhur</button>
+  <button class="admin-saja" id="ekspor">Unduh data</button>
+  <button class="admin-saja" id="impor">Pulihkan</button>
+  <button id="masuk">Masuk admin</button>
+  <input type="file" id="berkas" accept=".json" hidden>
+</nav>
+<dialog id="lihat">
+  <div id="profil"></div>
+  <div class="aksi">
+    <button type="button" class="utama admin-saja" id="ubah">Ubah</button>
+    <button type="button" class="admin-saja" id="anakBaru">Tambah anak</button>
+    <button type="button" id="tutupProfil">Tutup</button>
+  </div>
+</dialog>
+<dialog id="dlg">
+  <form method="dialog" id="form">
+    <img id="pratinjau" alt="Foto" hidden>
+    <label>Foto<input type="file" id="pilihFoto" accept="image/*"></label>
+    <p><button type="button" id="buangFoto">Hapus foto</button></p>
+    <label>Nama<input name="nama" required></label>
+    <label>Jenis kelamin<select name="jk"><option value="L">Laki-laki</option><option value="P">Perempuan</option></select></label>
+    <label>Pasangan (urut sesuai pernikahan)</label><div id="pasangan"></div>
+    <p><button type="button" id="tambahPasangan">Tambah pasangan</button></p>
+    <label>Anak dari<select name="ortu"></select></label>
+    <label id="labelPid">Dari pernikahan dengan<select name="pid"></select></label>
+    <label>Tahun lahir<input name="lahir" inputmode="numeric"></label>
+    <label>Tahun wafat (kosongkan bila masih hidup)<input name="wafat" inputmode="numeric"></label>
+    <label>Catatan (alamat, cerita)<textarea name="catatan" rows="2"></textarea></label>
+    <div class="aksi">
+      <button class="utama" value="simpan">Simpan</button>
+      <button type="button" id="anak">Tambah anak</button>
+      <button type="button" id="hapus">Hapus</button>
+      <button type="button" id="batal">Batal</button>
+    </div>
+  </form>
+</dialog>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const TINGKAT = ['Embah buyut', 'Embah', 'Orang tua', 'Anak', 'Cucu', 'Cicit'];
+let admin = false, dilihat = null, foto = {}, fotoId = '', fotoBaru = '', orang = [], versi = 0, kode = '', edit = null, tutup = new Set();
+try { kode = localStorage.getItem('kode') || ''; } catch {}
+const pesan = t => $('#pesan').textContent = t;
+
+async function api(method, body) {
+  const r = await fetch('/api/data', { method, body: body && JSON.stringify(body),
+    headers: { 'x-kode': encodeURIComponent(kode), 'content-type': 'application/json' } });
+  const d = await r.json();
+  if (!r.ok) throw Object.assign(new Error(d.error), { status: r.status });
+  return d;
+}
+// Data versi lama menyimpan pasangan sebagai satu teks
+const rapikan = list => list.map(p => Array.isArray(p.pasangan) ? p :
+  { ...p, pasangan: p.pasangan ? [{ id: 's-' + p.id, nama: p.pasangan }] : [] });
+const acak = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const sebutan = p => p.jk === 'P' ? 'suami' : 'istri';
+async function muat() {
+  if (!kode) kode = prompt('Masukkan kode keluarga atau kode admin') || '';
+  try {
+    const d = await api('GET');
+    orang = rapikan(d.orang); admin = !!d.admin;
+    document.body.classList.toggle('admin', admin);
+    $('#masuk').textContent = admin ? 'Keluar admin' : 'Masuk admin'; foto = d.foto || {}; versi = d.versi;
+    try { localStorage.setItem('kode', kode); } catch {}
+    pesan(orang.length ? '' : 'Belum ada data. Mulai dari embah buyut.');
+    gambar();
+  } catch (e) {
+    if (e.status === 401) { kode = ''; try { localStorage.removeItem('kode'); } catch {} }
+    pesan((e.message || 'Gagal memuat') + '. Muat ulang halaman untuk mencoba lagi.');
+  }
+}
+async function simpan(baru) {
+  try {
+    versi = (await api('PUT', { versi, orang: baru })).versi;
+    orang = baru; gambar(); pesan('Tersimpan');
+  } catch (e) {
+    if (e.status === 409) { await muat(); pesan('Ada perubahan dari anggota lain. Data dimuat ulang, silakan ulangi.'); }
+    else pesan('Gagal menyimpan: ' + e.message);
+  }
+}
+function cocok(p, q) {
+  return [p.nama, ...p.pasangan.map(s => s.nama)].join(' ').toLowerCase().includes(q) || orang.some(a => a.ortu === p.id && cocok(a, q));
+}
+function cabang(ortu, tingkat, q) {
+  return daftar(orang.filter(p => (p.ortu || '') === ortu), tingkat, q);
+}
+function daftar(list, tingkat, q) {
+  return list.filter(p => !q || cocok(p, q))
+    .sort((a, b) => (a.lahir || 9999) - (b.lahir || 9999))
+    .map(p => {
+      const punya = orang.some(a => a.ortu === p.id), buka = q || !tutup.has(p.id);
+      const tahun = p.lahir || p.wafat ? ` (${esc(p.lahir || '?')}${p.wafat ? '–' + esc(p.wafat) : ''})` : '';
+      const banyak = p.pasangan.length > 1;
+      const nikah = p.pasangan.map((s, i) =>
+        `<small>${banyak ? sebutan(p) + ' ke-' + (i + 1) : 'Pasangan'}: ${esc(s.nama)}</small>`).join('');
+      return `<li><div class="orang"><button class="info" data-id="${esc(p.id)}">${foto[p.foto] ? `<img class="foto" src="${esc(foto[p.foto])}" alt="">` : ''}<b>${esc(p.nama)}</b>${tahun}${nikah}
+        <small><em>${TINGKAT[tingkat] || 'Generasi ' + (tingkat + 1)}</em>${p.wafat ? ', almarhum' + (p.jk === 'P' ? 'ah' : '') : ''}</small></button>
+        ${punya ? `<button class="lipat" data-lipat="${esc(p.id)}" aria-label="Buka atau tutup keturunan">${buka ? '−' : '+'}</button>` : ''}</div>
+        ${punya && buka ? `<ul>${anakPerNikah(p, tingkat + 1, q)}</ul>` : ''}</li>`;
+    }).join('');
+}
+function anakPerNikah(p, tingkat, q) {
+  if (!p.pasangan.length) return cabang(p.id, tingkat, q);
+  const anak = orang.filter(a => a.ortu === p.id);
+  const grup = p.pasangan.map((s, i) => ({
+    judul: 'Anak dari ' + s.nama + (p.pasangan.length > 1 ? ` (${sebutan(p)} ke-${i + 1})` : ''),
+    isi: anak.filter(a => a.pid === s.id) }));
+  grup.push({ judul: 'Pasangan belum dicatat', isi: anak.filter(a => !p.pasangan.some(s => s.id === a.pid)) });
+  return grup.map(g => {
+    const html = daftar(g.isi, tingkat, q);
+    return html && `<li class="grup">${esc(g.judul)}</li>` + html;
+  }).join('');
+}
+const gambar = () => $('#pohon').innerHTML = cabang('', 0, $('#cari').value.trim().toLowerCase());
+const turunan = (a, b) => a === b || orang.some(p => p.ortu === b && turunan(a, p.id));
+
+function barisPasangan(s = { id: acak(), nama: '' }) {
+  const d = document.createElement('div');
+  d.className = 'baris'; d.dataset.id = s.id;
+  d.innerHTML = `<input value="${esc(s.nama)}" aria-label="Nama pasangan" placeholder="Nama pasangan"><button type="button">Buang</button>`;
+  d.querySelector('button').onclick = () => {
+    if (edit && orang.some(a => a.ortu === edit.id && a.pid === s.id))
+      return alert('Masih ada anak dari pasangan ini. Pindahkan dulu anaknya.');
+    d.remove();
+  };
+  $('#pasangan').append(d);
+}
+function isiPid(terpilih = '') {
+  const f = $('#form'), o = orang.find(x => x.id === f.ortu.value);
+  $('#labelPid').hidden = !o?.pasangan.length;
+  f.pid.innerHTML = '<option value="">Belum diketahui</option>' + (o?.pasangan || [])
+    .map(s => `<option value="${esc(s.id)}">${esc(s.nama)}</option>`).join('');
+  f.pid.value = terpilih || (o?.pasangan.length === 1 && !edit ? o.pasangan[0].id : '');
+}
+function tampilFoto(src) {
+  $('#pratinjau').hidden = $('#buangFoto').hidden = !src;
+  if (src) $('#pratinjau').src = src;
+}
+// Potong persegi di tengah, kecilkan ke 240 px
+$('#pilihFoto').onchange = async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    const img = await createImageBitmap(file), sisi = Math.min(img.width, img.height);
+    const c = document.createElement('canvas');
+    c.width = c.height = 240;
+    c.getContext('2d').drawImage(img, (img.width - sisi) / 2, (img.height - sisi) / 2, sisi, sisi, 0, 0, 240, 240);
+    fotoBaru = c.toDataURL('image/jpeg', .8);
+    tampilFoto(fotoBaru);
+  } catch { alert('Foto tidak bisa dibaca. Coba format JPG atau PNG.'); }
+};
+$('#buangFoto').onclick = () => { fotoId = fotoBaru = ''; $('#pilihFoto').value = ''; tampilFoto(''); };
+async function unggah(id, data) {
+  await api('POST', { id, data });
+  foto[id] = data;
+}
+function buka(p, ortu = '') {
+  fotoId = p?.foto || ''; fotoBaru = '';
+  tampilFoto(foto[fotoId]);
+  edit = p;
+  const f = $('#form');
+  f.reset();
+  f.ortu.innerHTML = '<option value="">Tidak ada (leluhur teratas)</option>' + orang
+    .filter(o => !p || !turunan(o.id, p.id))
+    .map(o => `<option value="${esc(o.id)}">${esc(o.nama)}</option>`).join('');
+  for (const k of ['nama', 'jk', 'lahir', 'wafat', 'catatan']) if (p?.[k]) f[k].value = p[k];
+  f.ortu.value = p ? p.ortu || '' : ortu;
+  isiPid(p?.pid);
+  $('#pasangan').innerHTML = '';
+  p?.pasangan.forEach(barisPasangan);
+  $('#anak').hidden = $('#hapus').hidden = !p;
+  if (!$('#dlg').open) $('#dlg').showModal();
+}
+$('#form').onsubmit = async () => {
+  const d = Object.fromEntries(new FormData($('#form')));
+  d.id = edit?.id || acak();
+  d.pasangan = [...document.querySelectorAll('.baris')]
+    .map(b => ({ id: b.dataset.id, nama: b.querySelector('input').value.trim() }))
+    .filter(s => s.nama);
+  d.foto = fotoId;
+  const lama = edit, gambarBaru = fotoBaru;
+  if (gambarBaru) {
+    d.foto = acak();
+    pesan('Mengunggah foto…');
+    try { await unggah(d.foto, gambarBaru); }
+    catch (e) { d.foto = fotoId; alert('Foto gagal diunggah, data lain tetap disimpan: ' + e.message); }
+  }
+  simpan(lama ? orang.map(p => p.id === d.id ? d : p) : [...orang, d]);
+};
+$('#pohon').onclick = e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const l = b.dataset.lipat;
+  if (l) { tutup.has(l) ? tutup.delete(l) : tutup.add(l); gambar(); }
+  else profil(orang.find(p => p.id === b.dataset.id));
+};
+$('#cari').oninput = gambar;
+function profil(p) {
+  dilihat = p;
+  const ortu = orang.find(o => o.id === p.ortu);
+  const baris = [
+    ['Anak dari', ortu && [ortu.nama, ortu.pasangan.find(s => s.id === p.pid)?.nama].filter(Boolean).join(' dan ')],
+    ['Pasangan', p.pasangan.map(s => s.nama).join('\n')],
+    ['Anak', orang.filter(a => a.ortu === p.id).map(a => a.nama).join('\n')],
+    ['Tahun lahir', p.lahir], ['Tahun wafat', p.wafat], ['Catatan', p.catatan]];
+  $('#profil').innerHTML = (foto[p.foto] ? `<img src="${esc(foto[p.foto])}" alt="">` : '') +
+    `<h2>${esc(p.nama)}</h2><dl>` + baris.filter(b => b[1])
+      .map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('') + '</dl>';
+  $('#lihat').showModal();
+}
+$('#tutupProfil').onclick = () => $('#lihat').close();
+$('#ubah').onclick = () => { $('#lihat').close(); buka(dilihat); };
+$('#anakBaru').onclick = () => { $('#lihat').close(); buka(null, dilihat.id); };
+$('#masuk').onclick = () => {
+  const baru = admin ? '' : prompt('Masukkan kode admin');
+  if (baru === null) return;
+  kode = baru;
+  try { localStorage.setItem('kode', kode); } catch {}
+  muat();
+};
+$('#form').ortu.onchange = () => isiPid();
+$('#tambahPasangan').onclick = () => barisPasangan();
+$('#tambah').onclick = () => buka(null);
+$('#anak').onclick = () => buka(null, edit.id);
+$('#batal').onclick = () => $('#dlg').close();
+$('#hapus').onclick = () => {
+  if (orang.some(p => p.ortu === edit.id)) return alert('Pindahkan atau hapus anak-anaknya dulu.');
+  if (confirm('Hapus ' + edit.nama + '?')) { $('#dlg').close(); simpan(orang.filter(p => p.id !== edit.id)); }
+};
+$('#ekspor').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ orang, foto }, null, 2)], { type: 'application/json' }));
+  a.download = 'silsilah.json'; a.click();
+};
+$('#impor').onclick = () => $('#berkas').click();
+$('#berkas').onchange = async e => {
+  try {
+    const isi = JSON.parse(await e.target.files[0].text());
+    const d = Array.isArray(isi) ? isi : isi.orang;
+    if (!Array.isArray(d) || !d.every(p => p && p.id && p.nama)) throw 0;
+    if (confirm('Ganti seluruh data dengan isi berkas ini?')) {
+      for (const [id, data] of Object.entries(isi.foto || {})) await unggah(id, data);
+      simpan(rapikan(d));
+    }
+  } catch { pesan('Berkas tidak bisa dibaca. Pilih berkas hasil Unduh data.'); }
+  e.target.value = '';
+};
+muat();
+</script>
+</body>
+</html>
