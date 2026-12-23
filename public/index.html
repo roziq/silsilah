@@ -78,11 +78,12 @@ nav{flex-wrap:wrap}
     <label>Foto<input type="file" id="pilihFoto" accept="image/*"></label>
     <p><button type="button" id="buangFoto">Hapus foto</button></p>
     <label>Nama<input name="nama" required></label>
-    <label>Jenis kelamin<select name="jk"><option value="L">Laki-laki</option><option value="P">Perempuan</option></select></label>
+    <label>Jenis kelamin<select name="jk"><option value="">Belum diketahui</option><option value="L">Laki-laki</option><option value="P">Perempuan</option></select></label>
     <label>Pasangan (urut sesuai pernikahan)</label><div id="pasangan"></div>
     <p><button type="button" id="tambahPasangan">Tambah pasangan</button></p>
     <label>Anak dari<select name="ortu"></select></label>
     <label id="labelPid">Dari pernikahan dengan<select name="pid"></select></label>
+    <label>Anak ke-<input name="urut" type="number" min="1"></label>
     <label>Tahun lahir<input name="lahir" inputmode="numeric"></label>
     <label>Tahun wafat (kosongkan bila masih hidup)<input name="wafat" inputmode="numeric"></label>
     <label>Catatan (alamat, cerita)<textarea name="catatan" rows="2"></textarea></label>
@@ -97,7 +98,7 @@ nav{flex-wrap:wrap}
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-const TINGKAT = ['Embah buyut', 'Embah', 'Orang tua', 'Anak', 'Cucu', 'Cicit'];
+const TINGKAT = ['Eyang', 'Anak', 'Cucu', 'Buyut', 'Canggah', 'Wareng'];
 let admin = false, dilihat = null, foto = {}, fotoId = '', fotoBaru = '', orang = [], versi = 0, kode = '', edit = null, tutup = new Set();
 try { kode = localStorage.getItem('kode') || ''; } catch {}
 const pesan = t => $('#pesan').textContent = t;
@@ -113,7 +114,8 @@ async function api(method, body) {
 const rapikan = list => list.map(p => Array.isArray(p.pasangan) ? p :
   { ...p, pasangan: p.pasangan ? [{ id: 's-' + p.id, nama: p.pasangan }] : [] });
 const acak = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-const sebutan = p => p.jk === 'P' ? 'suami' : 'istri';
+const sebutan = p => p.jk === 'P' ? 'suami' : p.jk === 'L' ? 'istri' : 'pasangan';
+const urutan = (a, b) => (a.urut || 99) - (b.urut || 99) || (a.lahir || 9999) - (b.lahir || 9999);
 async function muat() {
   if (!kode) kode = prompt('Masukkan kode keluarga atau kode admin') || '';
   try {
@@ -149,7 +151,7 @@ function cabang(ortu, tingkat, q) {
 }
 function daftar(list, tingkat, q) {
   return list.filter(p => !q || cocok(p, q))
-    .sort((a, b) => (a.lahir || 9999) - (b.lahir || 9999))
+    .sort(urutan)
     .map(p => {
       const punya = orang.some(a => a.ortu === p.id), buka = q || !tutup.has(p.id);
       const tahun = p.lahir || p.wafat ? ` (${esc(p.lahir || '?')}${p.wafat ? '–' + esc(p.wafat) : ''})` : '';
@@ -157,7 +159,7 @@ function daftar(list, tingkat, q) {
       const nikah = p.pasangan.map((s, i) =>
         `<small>${banyak ? sebutan(p) + ' ke-' + (i + 1) : 'Pasangan'}: ${esc(s.nama)}</small>`).join('');
       return `<li><div class="orang"><button class="info" data-id="${esc(p.id)}">${foto[p.foto] ? `<img class="foto" src="${esc(foto[p.foto])}" alt="">` : ''}<b>${esc(p.nama)}</b>${tahun}${nikah}
-        <small><em>${TINGKAT[tingkat] || 'Generasi ' + (tingkat + 1)}</em>${p.wafat ? ', almarhum' + (p.jk === 'P' ? 'ah' : '') : ''}</small></button>
+        <small><em>${TINGKAT[tingkat] || 'Generasi ' + (tingkat + 1)}</em>${p.wafat ? (p.jk ? ', almarhum' + (p.jk === 'P' ? 'ah' : '') : ', sudah wafat') : ''}</small></button>
         ${punya ? `<button class="lipat" data-lipat="${esc(p.id)}" aria-label="Buka atau tutup keturunan">${buka ? '−' : '+'}</button>` : ''}</div>
         ${punya && buka ? `<ul>${anakPerNikah(p, tingkat + 1, q)}</ul>` : ''}</li>`;
     }).join('');
@@ -226,7 +228,7 @@ function buka(p, ortu = '') {
   f.ortu.innerHTML = '<option value="">Tidak ada (leluhur teratas)</option>' + orang
     .filter(o => !p || !turunan(o.id, p.id))
     .map(o => `<option value="${esc(o.id)}">${esc(o.nama)}</option>`).join('');
-  for (const k of ['nama', 'jk', 'lahir', 'wafat', 'catatan']) if (p?.[k]) f[k].value = p[k];
+  for (const k of ['nama', 'jk', 'urut', 'lahir', 'wafat', 'catatan']) if (p?.[k]) f[k].value = p[k];
   f.ortu.value = p ? p.ortu || '' : ortu;
   isiPid(p?.pid);
   $('#pasangan').innerHTML = '';
@@ -264,7 +266,7 @@ function profil(p) {
   const baris = [
     ['Anak dari', ortu && [ortu.nama, ortu.pasangan.find(s => s.id === p.pid)?.nama].filter(Boolean).join(' dan ')],
     ['Pasangan', p.pasangan.map(s => s.nama).join('\n')],
-    ['Anak', orang.filter(a => a.ortu === p.id).map(a => a.nama).join('\n')],
+    ['Anak', orang.filter(a => a.ortu === p.id).sort(urutan).map(a => a.nama).join('\n')],
     ['Tahun lahir', p.lahir], ['Tahun wafat', p.wafat], ['Catatan', p.catatan]];
   $('#profil').innerHTML = (foto[p.foto] ? `<img src="${esc(foto[p.foto])}" alt="">` : '') +
     `<h2>${esc(p.nama)}</h2><dl>` + baris.filter(b => b[1])
