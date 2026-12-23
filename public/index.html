@@ -20,6 +20,11 @@ input,select,textarea,button{font:inherit;color:inherit;background:var(--card);b
 input,select,textarea{width:100%}
 button{cursor:pointer;font-weight:600}
 .utama{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cari-bar{display:flex;gap:8px;align-items:center}
+.cari-bar input{flex:1}
+#toggleMode{white-space:nowrap}
+
+/* Mode Daftar (default & mobile) */
 ul{list-style:none;margin:0;padding:0}
 ul ul{margin-left:14px;padding-left:14px;border-left:3px solid var(--line)}
 li{margin-top:10px;position:relative}
@@ -30,12 +35,42 @@ ul ul>li::before{content:"";position:absolute;left:-14px;top:30px;width:14px;bor
 .info small{display:block;color:var(--soft)}
 .info em{font-style:normal;color:var(--sogan)}
 .lipat{width:44px;padding:0}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:8px;justify-content:center;background:var(--card);padding:10px 10px calc(10px + env(safe-area-inset-bottom))}
+li.grup-wrap>.grup-label{color:var(--sogan);font-weight:600;font-size:14px;margin:14px 0 6px}
+ul ul>li.grup-wrap::before{display:none}
+ul ul>li.grup-wrap>ul{margin-left:0;padding-left:14px;border-left:3px solid var(--line)}
+
+/* Mode Pohon Keluarga (PC / Desktop) */
+body.mode-pohon header{max-width:720px}
+body.mode-pohon main{max-width:none;overflow-x:auto;padding:16px 24px 100px;text-align:center}
+body.mode-pohon #pohon{display:inline-flex;justify-content:center;gap:28px;padding:12px 16px;min-width:100%}
+body.mode-pohon ul{margin:0;padding:0}
+body.mode-pohon li{margin:0}
+body.mode-pohon ul ul{display:flex;justify-content:center;padding-top:24px;margin-left:0;padding-left:0;border-left:0;position:relative}
+body.mode-pohon ul ul::before{content:"";position:absolute;top:0;left:50%;width:0;height:24px;border-left:2px solid var(--line)}
+body.mode-pohon ul ul>li{display:flex;flex-direction:column;align-items:center;padding:24px 10px 0 10px;position:relative}
+body.mode-pohon ul ul>li::before,
+body.mode-pohon ul ul>li::after{content:"";position:absolute;top:0;right:50%;width:50%;height:24px;border-top:2px solid var(--line);left:auto}
+body.mode-pohon ul ul>li::after{right:auto;left:50%;border-left:2px solid var(--line)}
+body.mode-pohon ul ul>li:only-child::before,
+body.mode-pohon ul ul>li:only-child::after{display:none}
+body.mode-pohon ul ul>li:only-child{padding-top:0}
+body.mode-pohon ul ul>li:first-child::before,
+body.mode-pohon ul ul>li:last-child::after{border:0 none}
+body.mode-pohon ul ul>li:last-child::before{border-right:2px solid var(--line);border-radius:0 8px 0 0}
+body.mode-pohon ul ul>li:first-child::after{border-radius:8px 0 0 0}
+body.mode-pohon .orang{width:220px;flex-direction:column;gap:4px;align-items:center;position:relative;z-index:1}
+body.mode-pohon .info{width:100%;text-align:center;padding:12px 10px;box-shadow:0 2px 6px rgba(29,39,66,.06)}
+body.mode-pohon .foto{float:none;display:block;margin:0 auto 6px}
+body.mode-pohon .lipat{width:28px;height:28px;min-height:28px;border-radius:50%;font-size:16px;line-height:1;margin-top:-14px;background:var(--card);z-index:2}
+body.mode-pohon li.grup-wrap{display:flex;flex-direction:column;align-items:center}
+body.mode-pohon li.grup-wrap>.grup-label{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px 12px;margin:0;font-size:12px;white-space:nowrap;position:relative;z-index:1}
+body.mode-pohon ul ul>li.grup-wrap>ul{padding-left:0;border-left:0}
+@media(max-width:899px){#toggleMode{display:none}}
+
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:8px;justify-content:center;background:var(--card);padding:10px 10px calc(10px + env(safe-area-inset-bottom));z-index:10;box-shadow:0 -2px 10px rgba(0,0,0,.05)}
 dialog{width:min(94vw,440px);border:0;border-radius:14px;background:var(--bg);color:var(--ink);padding:18px}
 label{display:block;margin-bottom:10px;font-size:14px}
 .aksi{display:flex;gap:8px;flex-wrap:wrap}
-li.grup{color:var(--sogan);font-weight:600;font-size:14px;margin-top:14px}
-ul ul>li.grup::before{display:none}
 .baris{display:flex;gap:8px;margin-bottom:8px}
 .foto{width:56px;height:56px;border-radius:50%;object-fit:cover;float:left;margin-right:10px}
 #pratinjau{width:96px;height:96px;border-radius:50%;object-fit:cover;display:block;margin-bottom:8px}
@@ -53,7 +88,10 @@ nav{flex-wrap:wrap}
 <body>
 <header>
   <h1>Silsilah Keluarga Eyang Suramedja</h1>
-  <input id="cari" type="search" placeholder="Cari nama" aria-label="Cari nama">
+  <div class="cari-bar">
+    <input id="cari" type="search" placeholder="Cari nama" aria-label="Cari nama">
+    <button type="button" id="toggleMode" title="Ubah tampilan pohon atau daftar">Mode Daftar</button>
+  </div>
   <p id="pesan" role="status"></p>
 </header>
 <main><ul id="pohon"></ul></main>
@@ -100,8 +138,18 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const TINGKAT = ['Eyang', 'Anak', 'Cucu', 'Buyut', 'Canggah', 'Wareng'];
 let admin = false, dilihat = null, foto = {}, fotoId = '', fotoBaru = '', orang = [], versi = 0, kode = '', edit = null, tutup = new Set();
+let modePohon = window.innerWidth >= 900;
 try { kode = localStorage.getItem('kode') || ''; } catch {}
 const pesan = t => $('#pesan').textContent = t;
+
+function terapkanMode() {
+  const aktif = window.innerWidth >= 900 && modePohon;
+  document.body.classList.toggle('mode-pohon', aktif);
+  $('#toggleMode').textContent = aktif ? 'Mode Daftar' : 'Mode Pohon';
+}
+$('#toggleMode').onclick = () => { modePohon = !modePohon; terapkanMode(); };
+window.addEventListener('resize', terapkanMode);
+terapkanMode();
 
 async function api(method, body) {
   const r = await fetch('/api/data', { method, body: body && JSON.stringify(body),
@@ -173,7 +221,7 @@ function anakPerNikah(p, tingkat, q) {
   grup.push({ judul: 'Pasangan belum dicatat', isi: anak.filter(a => !p.pasangan.some(s => s.id === a.pid)) });
   return grup.map(g => {
     const html = daftar(g.isi, tingkat, q);
-    return html && `<li class="grup">${esc(g.judul)}</li>` + html;
+    return html && `<li class="grup-wrap"><div class="grup-label">${esc(g.judul)}</div><ul>${html}</ul></li>`;
   }).join('');
 }
 const gambar = () => $('#pohon').innerHTML = cabang('', 0, $('#cari').value.trim().toLowerCase());
