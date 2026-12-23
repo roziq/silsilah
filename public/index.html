@@ -1,4 +1,3 @@
-<!doctype html>
 <html lang="id">
 <head>
 <meta charset="utf-8">
@@ -28,7 +27,7 @@ button{cursor:pointer;font-weight:600}
 #toggleMode,#toggleTheme{white-space:nowrap}
 #toggleTheme{min-width:44px;padding:10px}
 
-/* Mode Daftar (default di mobile) */
+/* Mode Daftar */
 ul{list-style:none;margin:0;padding:0}
 ul ul{margin-left:14px;padding-left:14px;border-left:3px solid var(--line)}
 li{margin-top:10px;position:relative}
@@ -102,7 +101,7 @@ nav{flex-wrap:wrap}
   <div class="cari-bar">
     <input id="cari" type="search" placeholder="Cari nama" aria-label="Cari nama">
     <button type="button" id="toggleMode" title="Ubah tampilan pohon atau daftar">Mode Daftar</button>
-    <button type="button" id="toggleTheme" title="Ubah mode gelap atau terang" aria-label="Ubah mode gelap atau terang">🌙</button>
+    <button type="button" id="toggleTheme" title="Ubah mode gelap atau terang" aria-label="Ubah mode gelap atau terang">&#x1F319;</button>
   </div>
   <p id="pesan" role="status"></p>
 </header>
@@ -162,7 +161,7 @@ function terapkanTema() {
   if (tema) document.documentElement.setAttribute('data-theme', tema);
   else document.documentElement.removeAttribute('data-theme');
   const gelap = gelapSekarang();
-  $('#toggleTheme').textContent = gelap ? '☀️' : '🌙';
+  $('#toggleTheme').textContent = gelap ? '\u2600\uFE0F' : '\uD83C\uDF19';
   $('#toggleTheme').title = gelap ? 'Ubah ke mode terang' : 'Ubah ke mode gelap';
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) metaTheme.setAttribute('content', gelap ? '#141a2b' : '#1d2742');
@@ -235,13 +234,13 @@ function daftar(list, tingkat, q) {
     .sort(urutan)
     .map(p => {
       const punya = orang.some(a => a.ortu === p.id), buka = q || !tutup.has(p.id);
-      const tahun = p.lahir || p.wafat ? ` (${esc(p.lahir || '?')}${p.wafat ? '–' + esc(p.wafat) : ''})` : '';
+      const tahun = p.lahir || p.wafat ? ` (${esc(p.lahir || '?')}${p.wafat ? '\u2013' + esc(p.wafat) : ''})` : '';
       const banyak = p.pasangan.length > 1;
       const nikah = p.pasangan.map((s, i) =>
         `<small>${banyak ? sebutan(p) + ' ke-' + (i + 1) : 'Pasangan'}: ${esc(s.nama)}</small>`).join('');
       return `<li><div class="orang"><button class="info" data-id="${esc(p.id)}">${foto[p.foto] ? `<img class="foto" src="${esc(foto[p.foto])}" alt="">` : ''}<b>${esc(p.nama)}</b>${tahun}${nikah}
         <small><em>${TINGKAT[tingkat] || 'Generasi ' + (tingkat + 1)}</em>${p.wafat ? (p.jk ? ', almarhum' + (p.jk === 'P' ? 'ah' : '') : ', sudah wafat') : ''}</small></button>
-        ${punya ? `<button class="lipat" data-lipat="${esc(p.id)}" aria-label="Buka atau tutup keturunan">${buka ? '−' : '+'}</button>` : ''}</div>
+        ${punya ? `<button class="lipat" data-lipat="${esc(p.id)}" aria-label="Buka atau tutup keturunan">${buka ? '\u2212' : '+'}</button>` : ''}</div>
         ${punya && buka ? `<ul>${anakPerNikah(p, tingkat + 1, q)}</ul>` : ''}</li>`;
     }).join('');
 }
@@ -327,7 +326,7 @@ $('#form').onsubmit = async () => {
   const lama = edit, gambarBaru = fotoBaru;
   if (gambarBaru) {
     d.foto = acak();
-    pesan('Mengunggah foto…');
+    pesan('Mengunggah foto\u2026');
     try { await unggah(d.foto, gambarBaru); }
     catch (e) { d.foto = fotoId; alert('Foto gagal diunggah, data lain tetap disimpan: ' + e.message); }
   }
@@ -346,10 +345,8 @@ function profil(p) {
   const ortu = orang.find(o => o.id === p.ortu);
   const baris = [
     ['Anak dari', ortu && [ortu.nama, ortu.pasangan.find(s => s.id === p.pid)?.nama].filter(Boolean).join(' dan ')],
-    ['Pasangan', p.pasangan.map(s => s.nama).join('
-')],
-    ['Anak', orang.filter(a => a.ortu === p.id).sort(urutan).map(a => a.nama).join('
-')],
+    ['Pasangan', p.pasangan.map(s => s.nama).join('\n')],
+    ['Anak', orang.filter(a => a.ortu === p.id).sort(urutan).map(a => a.nama).join('\n')],
     ['Tahun lahir', p.lahir], ['Tahun wafat', p.wafat], ['Catatan', p.catatan]];
   $('#profil').innerHTML = (foto[p.foto] ? `<img src="${esc(foto[p.foto])}" alt="">` : '') +
     `<h2>${esc(p.nama)}</h2><dl>` + baris.filter(b => b[1])
