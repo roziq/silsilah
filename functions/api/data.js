@@ -3,7 +3,7 @@ export async function onRequest({ request, env }) {
   const json = (d, status = 200) =>
     Response.json(d, { status, headers: { 'cache-control': 'no-store' } });
   if (!env.DB || !env.KODE_KELUARGA || !env.KODE_ADMIN) return json({ error: 'Server belum dikonfigurasi' }, 500);
-  const kode = request.headers.get('x-kode');
+  const kode = request.headers.get('x-kode') || '';
   const admin = kode === encodeURIComponent(env.KODE_ADMIN);
   if (!admin && kode !== encodeURIComponent(env.KODE_KELUARGA))
     return json({ error: 'Kode salah' }, 401);
